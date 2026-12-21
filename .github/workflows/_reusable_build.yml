@@ -15,6 +15,10 @@ on:
         type: boolean
         default: false
         description: To indicate that the current build is for a release (it will publish artifacts as well).
+      public-release:
+        type: boolean
+        default: true
+        description: To publish a release outside the Bonita Artifact Repository (GitHub release assets, redirect table). Set to false for a release that must stay internal.
 
     secrets:
       BONITA_CI_PAT:
@@ -60,7 +64,7 @@ jobs:
         run: ./mvnw -ntp deploy -Prelease -DaltDeploymentRepository=staging::${{ vars.STAGING_REPOSITORY_URL }}
 
       - name: Upload BOS to the Github release
-        if: ${{ inputs.release }}
+        if: ${{ inputs.release && inputs.public-release }}
         env:
           GH_TOKEN: ${{ secrets.BONITA_CI_PAT }}
         run: |
@@ -68,7 +72,7 @@ jobs:
           gh release upload ${{ inputs.ref }} ./subscription/target/bonita-user-application-sp-${{ inputs.ref }}.bos --repo bonitasoft/bonita-user-application
 
       - name: Extract secrets from Keeper
-        if: ${{ inputs.release }}
+        if: ${{ inputs.release && inputs.public-release }}
         uses: Keeper-Security/ksm-action@v1
         with:
           keeper-secret-config: ${{ secrets.KSM_CONFIG }}
@@ -77,7 +81,7 @@ jobs:
             ${{ vars.KEEPER_BOS_REDIRECT_RECORD_ID }}/field/password > env:BOS_REDIRECT_PSW
 
       - name: Update BOS redirect table (community)
-        if: ${{ inputs.release }}
+        if: ${{ inputs.release && inputs.public-release }}
         env:
           REDIRECT_ID: ${{ vars.BOS_REDIRECT_USER_APP_ID }}
           BOS_REDIRECT_URL: https://redirect.bonitasoft.com/
@@ -101,7 +105,7 @@ jobs:
           fi
 
       - name: Update BOS redirect table (subscription)
-        if: ${{ inputs.release }}
+        if: ${{ inputs.release && inputs.public-release }}
         env:
           REDIRECT_ID: ${{ vars.BOS_REDIRECT_USER_APP_ID }}
           BOS_REDIRECT_URL: https://redirect.bonitasoft.com/

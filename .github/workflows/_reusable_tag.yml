@@ -6,6 +6,10 @@ on:
       version:
         required: true
         type: string
+      public-release:
+        type: boolean
+        default: true
+        description: To create the GitHub release of the tag. Set to false for a release that must stay internal.
     secrets:
       BONITA_CI_PAT:
         required: true
@@ -32,6 +36,7 @@ jobs:
       # 10.2.11 -> 10.2.10, 10.3.0 -> latest 10.2.x, 11.0.0 -> latest 10.x.y.
       # Pre-release versions (beta/alpha/rc/W) are excluded: no start tag, notes fall back to the tag annotation.
       - name: Find Previous Tag
+        if: ${{ inputs.public-release }}
         id: previous_tag
         env:
           VERSION: ${{ inputs.version }}
@@ -60,6 +65,7 @@ jobs:
           git push origin ${{ inputs.version }}:${{ inputs.version }}
 
       - name: Create Release
+        if: ${{ inputs.public-release }}
         env:
           GH_TOKEN: ${{ secrets.BONITA_CI_PAT }}
           VERSION: ${{ inputs.version }}
